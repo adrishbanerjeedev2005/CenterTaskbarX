@@ -6,11 +6,10 @@
     A fast, standalone native Rust alternative to TaskbarX with multi-monitor auto-detection, smooth animations, and a DirectComposition Dark &amp; Light frosted-glass Settings UI.
   </p>
 
-  <!-- Replace YOUR_USERNAME below with your GitHub username after pushing -->
   <p>
-    <a href="https://github.com/YOUR_USERNAME/CenterTaskBarX/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/YOUR_USERNAME/CenterTaskBarX/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Build Status" /></a>
-    <a href="https://github.com/YOUR_USERNAME/CenterTaskBarX/releases/latest"><img src="https://img.shields.io/github/v/release/YOUR_USERNAME/CenterTaskBarX?style=flat-square&label=Release" alt="Latest Release" /></a>
-    <a href="https://github.com/YOUR_USERNAME/CenterTaskBarX/releases"><img src="https://img.shields.io/github/downloads/YOUR_USERNAME/CenterTaskBarX/total?style=flat-square&label=Downloads" alt="Total Downloads" /></a>
+    <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/adrishbanerjeedev2005/CenterTaskbarX/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Build Status" /></a>
+    <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest"><img src="https://img.shields.io/github/v/release/adrishbanerjeedev2005/CenterTaskbarX?style=flat-square&label=Release" alt="Latest Release" /></a>
+    <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases"><img src="https://img.shields.io/github/downloads/adrishbanerjeedev2005/CenterTaskbarX/total?style=flat-square&label=Downloads" alt="Total Downloads" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square&logo=windows" alt="Windows 10 and Windows 11" />
     <img src="https://img.shields.io/badge/Built%20with-Rust-orange.svg?style=flat-square&logo=rust" alt="Built with Rust" />
@@ -48,7 +47,7 @@ Want to **center your taskbar icons on Windows 10** and give your desktop a clea
 
 ## Quick Start (Standalone `.exe`)
 
-1. Download the latest `CenterTaskBarX.exe` from [**Releases**](https://github.com/YOUR_USERNAME/CenterTaskBarX/releases/latest).
+1. Download the latest release (`CenterTaskBarX.exe` or `.rar` archive) from [**Releases**](https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest) and extract it if archived.
 2. Double-click `CenterTaskBarX.exe` — your taskbar icons center immediately and the frosted-glass Settings window opens.
 3. Adjust **Backdrop & Style**, **Centering & Layout**, or **Motion**, then click **Save Config** to persist settings to `%APPDATA%\CenterTaskBarX\config.toml`.
 4. Enable **Start with Windows** under the **System** tab to launch silently on boot across all displays.

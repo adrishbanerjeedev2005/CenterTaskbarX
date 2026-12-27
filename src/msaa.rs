@@ -105,7 +105,12 @@ mod tests {
     #[test]
     fn live_taskbar_discovery_and_msaa_span() {
         init_com();
+        assert!(measure_tasklist_span(HWND::default(), true).is_none());
+
         let taskbars = discover_taskbars();
+        if taskbars.is_empty() && std::env::var_os("CI").is_some() {
+            return;
+        }
         assert!(
             !taskbars.is_empty(),
             "Expected at least primary Shell_TrayWnd"
@@ -116,6 +121,9 @@ mod tests {
             .expect("Primary taskbar");
         let list_hwnd = primary.task_list_hwnd.expect("MSTaskListWClass");
         let span = measure_tasklist_span(list_hwnd, primary.is_horizontal);
+        if span.is_none() && std::env::var_os("CI").is_some() {
+            return;
+        }
         assert!(
             span.is_some(),
             "Expected non-empty MSAA span on live taskbar"

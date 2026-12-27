@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a bug with taskbar centering, backdrops, multi-monitor detection, or the Settings UI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: os
+    attributes:
+      label: Windows Version & Build
+      description: Example - Windows 10 22H2 or Windows 11 23H2
+      placeholder: Windows 10 22H2 (19045)
+    validations:
+      required: true
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitor & DPI Setup
+      placeholder: 1x 1920x1080 @ 100%, 1x 2560x1440 @ 125%
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps or settings enabled when the issue occurred
+      placeholder: |
+        1. Enable Blur backdrop & Sticky Start Button
+        2. Plug in second display...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What did you expect vs what happened? Screenshots welcome.
+    validations:
+      required: true

@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an improvement, backdrop mode, or new customization feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the feature and how it helps Windows 10/11 taskbar customization.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed Behavior / Reference
+      description: Any CLI flags, UI controls, or behavior details.

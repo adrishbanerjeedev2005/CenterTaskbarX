@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --release
+      - name: Build standalone release binary
+        run: cargo build --release --verbose
+      - name: Generate SHA-256 checksum
+        shell: powershell
+        run: |
+          $hash = (Get-FileHash -Path "target\release\CenterTaskBarX.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  CenterTaskBarX.exe" | Set-Content -Path "CenterTaskBarX-x86_64-windows.exe.sha256"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            target/release/CenterTaskBarX.exe
+            CenterTaskBarX-x86_64-windows.exe.sha256

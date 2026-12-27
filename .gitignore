@@ -1,0 +1,17 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+*.exe
+
+# Local runtime configs
+center_taskbar_x.toml
+*.toml.bak
+
+# OS & editor files
+.DS_Store
+Desktop.ini
+Thumbs.db
+.vs/
+.vscode/
+.idea/
