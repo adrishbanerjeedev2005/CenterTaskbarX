@@ -54,17 +54,17 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetCursorPos,
-    GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible, LoadCursorW, PeekMessageW,
-    PostQuitMessage, RegisterClassW, SendMessageW, SetCursor, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, TranslateMessage, CREATESTRUCTW, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA, HTCAPTION,
-    HTCLIENT, HTTRANSPARENT, ICON_BIG, ICON_SMALL, IDC_ARROW, MSG, PM_REMOVE, SC_KEYMENU,
-    SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, SW_MINIMIZE, SW_SHOW,
-    SW_SHOWNA, WM_CHAR, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDBLCLK,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE,
-    WM_NCCREATE, WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
-    WM_SETICON, WM_SHOWWINDOW, WM_SIZE, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WNDCLASSW,
-    WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
-    WS_EX_TRANSPARENT, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
+    GetWindow, GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible, LoadCursorW,
+    PeekMessageW, PostQuitMessage, RegisterClassW, SendMessageW, SetCursor, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, TranslateMessage, CREATESTRUCTW, CS_HREDRAW, CS_VREDRAW,
+    GWLP_USERDATA, GW_HWNDNEXT, HTCAPTION, HTCLIENT, HTTRANSPARENT, ICON_BIG, ICON_SMALL,
+    IDC_ARROW, MSG, PM_REMOVE, SC_KEYMENU, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, SW_HIDE, SW_MINIMIZE, SW_SHOW, SW_SHOWNA, WM_CHAR, WM_CLOSE, WM_DESTROY,
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEHWHEEL,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCCREATE, WM_NCHITTEST, WM_NCLBUTTONDOWN,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETICON, WM_SHOWWINDOW, WM_SIZE, WM_SYSCOMMAND,
+    WM_WINDOWPOSCHANGED, WNDCLASSW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP,
+    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
 };
 
 use crate::win32::to_wide;
@@ -576,11 +576,23 @@ unsafe fn sync_backdrop_hwnd(hwnd: HWND, ptr: *mut WindowShared) {
         apply_backdrop_region(bg, bg_w, bg_h, (*ptr).corner_radius, s);
         (*ptr).bg_last_size = (bg_w, bg_h);
     }
+    let want_x = rc.left + inset;
+    let want_y = rc.top + inset;
+    let mut bg_rc = RECT::default();
+    let same_pos = GetWindowRect(bg, &mut bg_rc).is_ok()
+        && bg_rc.left == want_x
+        && bg_rc.top == want_y
+        && (bg_rc.right - bg_rc.left) == bg_w
+        && (bg_rc.bottom - bg_rc.top) == bg_h;
+    let same_z = GetWindow(hwnd, GW_HWNDNEXT).is_ok_and(|next| next == bg);
+    if same_pos && same_z && IsWindowVisible(bg).as_bool() {
+        return;
+    }
     let _ = SetWindowPos(
         bg,
         hwnd,
-        rc.left + inset,
-        rc.top + inset,
+        want_x,
+        want_y,
         bg_w,
         bg_h,
         SWP_NOACTIVATE | SWP_SHOWWINDOW,

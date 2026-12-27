@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use windows::core::s;
 use windows::Win32::Foundation::{BOOL, COLORREF, HWND};
 use windows::Win32::Graphics::Gdi::{
@@ -65,6 +66,7 @@ struct RegionKey {
 pub struct TaskbarStyler {
     swca: Option<SetWindowCompositionAttributeFn>,
     last_regions: Mutex<HashMap<isize, RegionKey>>,
+    last_backdrops: Mutex<HashMap<isize, (u32, u32, Instant)>>,
 }
 
 impl TaskbarStyler {
@@ -79,6 +81,7 @@ impl TaskbarStyler {
         Self {
             swca,
             last_regions: Mutex::new(HashMap::new()),
+            last_backdrops: Mutex::new(HashMap::new()),
         }
     }
 
@@ -106,6 +109,9 @@ impl TaskbarStyler {
 
     pub fn reset_all(&self, taskbars: &[TaskbarInfo]) {
         if let Ok(mut map) = self.last_regions.lock() {
+            map.clear();
+        }
+        if let Ok(mut map) = self.last_backdrops.lock() {
             map.clear();
         }
         for tb in taskbars {
@@ -312,6 +318,20 @@ impl TaskbarStyler {
     }
 
     fn set_accent(&self, hwnd: HWND, state: AccentState, gradient_color: u32) {
+        let state_u32 = state as u32;
+        if let Ok(mut map) = self.last_backdrops.lock() {
+            let key = hwnd.0 as isize;
+            if let Some(&(prev_state, prev_col, prev_time)) = map.get(&key) {
+                if prev_state == state_u32
+                    && prev_col == gradient_color
+                    && (state_u32 == AccentState::Disabled as u32
+                        || prev_time.elapsed() < Duration::from_secs(2))
+                {
+                    return;
+                }
+            }
+            map.insert(key, (state_u32, gradient_color, Instant::now()));
+        }
         let Some(swca) = self.swca else {
             return;
         };

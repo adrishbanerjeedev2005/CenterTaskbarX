@@ -11,14 +11,16 @@ use windows::Win32::System::Registry::{
     RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
     HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE, REG_SZ,
 };
+use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::HiDpi::{
     GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetForegroundWindow,
-    GetParent, GetWindowPlacement, GetWindowRect, IsWindowVisible, PostMessageW, SendMessageW,
-    SetWindowPos, ShowWindow, HWND_TOP, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
-    SWP_NOZORDER, SW_HIDE, SW_MAXIMIZE, SW_SHOW, WINDOWPLACEMENT, WM_CLOSE,
+    GetParent, GetWindowLongW, GetWindowPlacement, GetWindowRect, GetWindowThreadProcessId,
+    IsWindow, IsWindowVisible, PostMessageW, SendMessageW, SetWindowPos, ShowWindow, GWL_EXSTYLE,
+    GWL_STYLE, HWND_TOP, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    SW_MAXIMIZE, SW_SHOW, WINDOWPLACEMENT, WM_CLOSE, WS_CAPTION, WS_EX_TOOLWINDOW,
 };
 
 pub fn to_wide(s: &str) -> Vec<u16> {
@@ -229,6 +231,23 @@ pub fn set_window_visible(hwnd: HWND, visible: bool) {
     }
 }
 
+pub fn is_window_valid(hwnd: HWND) -> bool {
+    !hwnd.0.is_null() && unsafe { IsWindow(hwnd).as_bool() }
+}
+
+pub fn get_window_pid(hwnd: HWND) -> Option<u32> {
+    if hwnd.0.is_null() {
+        return None;
+    }
+    let mut pid = 0u32;
+    let tid = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    if tid != 0 && pid != 0 {
+        Some(pid)
+    } else {
+        None
+    }
+}
+
 pub fn is_on_battery() -> bool {
     let mut status = SYSTEM_POWER_STATUS::default();
     unsafe {
@@ -246,6 +265,24 @@ pub fn is_fullscreen_app_active() -> bool {
         if fg.0.is_null() || !IsWindowVisible(fg).as_bool() {
             return false;
         }
+        if get_window_pid(fg) == Some(GetCurrentProcessId()) {
+            return false;
+        }
+        let ex_style = GetWindowLongW(fg, GWL_EXSTYLE);
+        if (ex_style & WS_EX_TOOLWINDOW.0 as i32) != 0 {
+            return false;
+        }
+        let mut cloaked: u32 = 0;
+        let _ = DwmGetWindowAttribute(
+            fg,
+            DWMWA_CLOAKED,
+            &mut cloaked as *mut _ as *mut _,
+            std::mem::size_of::<u32>() as u32,
+        );
+        if cloaked != 0 {
+            return false;
+        }
+
         let cls = get_class_name(fg);
         if matches!(
             cls.as_str(),
@@ -254,7 +291,22 @@ pub fn is_fullscreen_app_active() -> bool {
                 | "Progman"
                 | "WorkerW"
                 | "Windows.UI.Core.CoreWindow"
+                | "Shell_InputSwitchTopLevelWindow"
         ) {
+            return false;
+        }
+
+        // Ignore normal maximized captioned desktop windows (e.g. when auto-hide taskbar
+        // or DWM shadow bounds extend past rcMonitor.bottom).
+        let style = GetWindowLongW(fg, GWL_STYLE);
+        let mut wp = WINDOWPLACEMENT {
+            length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        if GetWindowPlacement(fg, &mut wp).is_ok()
+            && wp.showCmd == SW_MAXIMIZE.0 as u32
+            && (style & WS_CAPTION.0 as i32) == WS_CAPTION.0 as i32
+        {
             return false;
         }
 

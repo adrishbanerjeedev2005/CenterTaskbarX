@@ -166,6 +166,11 @@ impl TaskbarCenterer {
                     state.current_pos = target_rel;
                     apply_pos(task_list, tb.is_horizontal, target_rel);
                 }
+            } else if !state.animating && (current_rel - state.target_pos).abs() > 2 {
+                // Explorer can reset MSTaskListWClass back to 0 during layout/badge/hover passes
+                // without changing span length; immediately snap back to centered target.
+                state.current_pos = state.target_pos;
+                apply_pos(task_list, tb.is_horizontal, state.target_pos);
             }
 
             if state.animating {

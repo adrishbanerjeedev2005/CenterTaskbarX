@@ -13,13 +13,15 @@ mod win32;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, DispatchMessageW, GetMessageW, KillTimer, PostMessageW, PostQuitMessage,
     SetTimer, TranslateMessage, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY,
-    EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT,
+    EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_REORDER, EVENT_SYSTEM_FOREGROUND,
+    EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, MSG, WINEVENT_OUTOFCONTEXT,
     WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DISPLAYCHANGE, WM_LBUTTONDBLCLK,
     WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER,
 };
@@ -32,8 +34,8 @@ use tray::{
     TrayHost, CMD_EXIT, CMD_PAUSE, CMD_RELOAD, CMD_SETTINGS, WM_TASKBAR_EVENT, WM_TRAY_CALLBACK,
 };
 use win32::{
-    discover_taskbars, enable_per_monitor_dpi, is_fullscreen_app_active, is_on_battery,
-    show_start_menu, stop_existing_instance, TaskbarInfo,
+    discover_taskbars, enable_per_monitor_dpi, get_window_pid, is_fullscreen_app_active,
+    is_on_battery, is_window_valid, show_start_menu, stop_existing_instance, TaskbarInfo,
 };
 
 const TIMER_TICK_ID: usize = 1;
@@ -49,10 +51,49 @@ struct AppState {
     shared_gui_cfg: Arc<Mutex<Option<Config>>>,
     gui_open: Arc<AtomicBool>,
     ticks_since_discover: u32,
+    explorer_hook: HWINEVENTHOOK,
+    explorer_pid: u32,
 }
 
 static TRAY_HWND_RAW: AtomicIsize = AtomicIsize::new(0);
 static LAST_EVENT_MS: AtomicU64 = AtomicU64::new(0);
+static EVENT_PENDING: AtomicBool = AtomicBool::new(false);
+static MONOTONIC_EPOCH: OnceLock<Instant> = OnceLock::new();
+
+fn monotonic_ms() -> u64 {
+    MONOTONIC_EPOCH
+        .get_or_init(Instant::now)
+        .elapsed()
+        .as_millis() as u64
+}
+
+fn sync_explorer_hook(taskbars: &[TaskbarInfo], hook: &mut HWINEVENTHOOK, hook_pid: &mut u32) {
+    let target_pid = taskbars
+        .first()
+        .and_then(|t| get_window_pid(t.hwnd))
+        .unwrap_or(0);
+    if target_pid == *hook_pid && !hook.is_invalid() {
+        return;
+    }
+    unsafe {
+        if !hook.is_invalid() {
+            let _ = UnhookWinEvent(*hook);
+            *hook = HWINEVENTHOOK::default();
+        }
+        *hook_pid = target_pid;
+        if target_pid != 0 {
+            *hook = SetWinEventHook(
+                EVENT_OBJECT_CREATE,
+                EVENT_OBJECT_LOCATIONCHANGE,
+                None,
+                Some(win_event_proc),
+                target_pid,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
+        }
+    }
+}
 
 thread_local! {
     static APP: RefCell<Option<AppState>> = const { RefCell::new(None) };
@@ -97,6 +138,10 @@ fn main() {
     let shared_gui_cfg = Arc::new(Mutex::new(None));
     let gui_open = Arc::new(AtomicBool::new(false));
 
+    let mut explorer_hook = HWINEVENTHOOK::default();
+    let mut explorer_pid = 0u32;
+    sync_explorer_hook(&taskbars, &mut explorer_hook, &mut explorer_pid);
+
     APP.with(|cell| {
         *cell.borrow_mut() = Some(AppState {
             cfg,
@@ -109,6 +154,8 @@ fn main() {
             shared_gui_cfg: shared_gui_cfg.clone(),
             gui_open: gui_open.clone(),
             ticks_since_discover: 0,
+            explorer_hook,
+            explorer_pid,
         });
     });
 
@@ -120,11 +167,11 @@ fn main() {
         let _ = SetTimer(tray.hwnd, TIMER_TICK_ID, initial_interval, None);
     }
 
-    // Event-driven WinEvent hooks for instant response to taskbar/window changes.
-    let hook_obj = unsafe {
+    // Lightweight global hooks for foreground/minimize state changes (Explorer UI events are scoped to explorer_pid).
+    let hook_fg = unsafe {
         SetWinEventHook(
-            EVENT_OBJECT_CREATE,
-            EVENT_OBJECT_LOCATIONCHANGE,
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
             None,
             Some(win_event_proc),
             0,
@@ -132,10 +179,10 @@ fn main() {
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         )
     };
-    let hook_fg = unsafe {
+    let hook_min = unsafe {
         SetWinEventHook(
-            EVENT_SYSTEM_FOREGROUND,
-            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_MINIMIZESTART,
+            EVENT_SYSTEM_MINIMIZEEND,
             None,
             Some(win_event_proc),
             0,
@@ -151,11 +198,19 @@ fn main() {
             DispatchMessageW(&msg);
         }
 
-        if !hook_obj.is_invalid() {
-            let _ = UnhookWinEvent(hook_obj);
-        }
+        APP.with(|cell| {
+            if let Some(state) = cell.borrow_mut().as_mut() {
+                if !state.explorer_hook.is_invalid() {
+                    let _ = UnhookWinEvent(state.explorer_hook);
+                    state.explorer_hook = HWINEVENTHOOK::default();
+                }
+            }
+        });
         if !hook_fg.is_invalid() {
             let _ = UnhookWinEvent(hook_fg);
+        }
+        if !hook_min.is_invalid() {
+            let _ = UnhookWinEvent(hook_min);
         }
     }
 }
@@ -178,9 +233,21 @@ fn run_tick(rediscover: bool) {
         };
 
         state.ticks_since_discover = state.ticks_since_discover.saturating_add(1);
-        if rediscover || state.taskbars.is_empty() || state.ticks_since_discover >= 8 {
+        let stale_handles = state.taskbars.iter().any(|tb| {
+            !is_window_valid(tb.hwnd) || tb.task_list_hwnd.is_some_and(|l| !is_window_valid(l))
+        });
+        if rediscover
+            || stale_handles
+            || state.taskbars.is_empty()
+            || state.ticks_since_discover >= 8
+        {
             state.taskbars = discover_taskbars();
             state.ticks_since_discover = 0;
+            sync_explorer_hook(
+                &state.taskbars,
+                &mut state.explorer_hook,
+                &mut state.explorer_pid,
+            );
         }
 
         if state.cfg.pause {
@@ -227,28 +294,42 @@ unsafe extern "system" fn win_event_proc(
     _id_object: i32,
     _id_child: i32,
     _id_event_thread: u32,
-    dwms_event_time: u32,
+    _dwms_event_time: u32,
 ) {
     if matches!(
         event,
         EVENT_OBJECT_CREATE
             | EVENT_OBJECT_DESTROY
+            | EVENT_OBJECT_REORDER
             | EVENT_OBJECT_LOCATIONCHANGE
             | EVENT_SYSTEM_FOREGROUND
+            | EVENT_SYSTEM_MINIMIZESTART
+            | EVENT_SYSTEM_MINIMIZEEND
     ) {
         let raw = TRAY_HWND_RAW.load(Ordering::Relaxed);
         if raw == 0 {
             return;
         }
-        // Debounce high-frequency location-change events to at most every 50ms
-        let now = dwms_event_time as u64;
+        let now = monotonic_ms();
         let prev = LAST_EVENT_MS.load(Ordering::Relaxed);
-        if event == EVENT_OBJECT_LOCATIONCHANGE && now.saturating_sub(prev) < 50 {
+        let is_noisy_obj = matches!(
+            event,
+            EVENT_OBJECT_CREATE
+                | EVENT_OBJECT_DESTROY
+                | EVENT_OBJECT_REORDER
+                | EVENT_OBJECT_LOCATIONCHANGE
+        );
+        if is_noisy_obj && now.saturating_sub(prev) < 25 {
+            return;
+        }
+        if EVENT_PENDING.swap(true, Ordering::AcqRel) {
             return;
         }
         LAST_EVENT_MS.store(now, Ordering::Relaxed);
         let hwnd = HWND(raw as *mut _);
-        let _ = PostMessageW(hwnd, WM_TASKBAR_EVENT, WPARAM(0), LPARAM(0));
+        if PostMessageW(hwnd, WM_TASKBAR_EVENT, WPARAM(0), LPARAM(0)).is_err() {
+            EVENT_PENDING.store(false, Ordering::Release);
+        }
     }
 }
 
@@ -264,6 +345,7 @@ unsafe extern "system" fn wnd_proc(
             LRESULT(0)
         }
         WM_TASKBAR_EVENT => {
+            EVENT_PENDING.store(false, Ordering::Release);
             run_tick(false);
             LRESULT(0)
         }
