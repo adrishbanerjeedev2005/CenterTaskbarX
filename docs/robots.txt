@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adrishbanerjeedev2005.github.io/CenterTaskbarX/sitemap.xml

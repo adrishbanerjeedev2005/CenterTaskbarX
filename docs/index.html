@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CenterTaskBarX — Windows 11 Centered, Blur &amp; Acrylic Taskbar for Windows 10 (Rust Alternative to TaskbarX)</title>
+  <meta name="description" content="Center taskbar icons and get a Windows 11 centered, transparent, blur, or acrylic taskbar on Windows 10 &amp; 11. Single standalone native Rust .exe alternative to TaskbarX with multi-monitor auto-detection and a Dark/Light frosted-glass Settings UI." />
+  <meta name="keywords" content="CenterTaskBarX, CenterTaskbar, TaskbarX alternative, Windows 11 taskbar on Windows 10, center taskbar icons Windows 10, transparent taskbar Windows 10, blur taskbar, acrylic taskbar, multi-monitor taskbar center, Rust" />
+  <link rel="canonical" href="https://adrishbanerjeedev2005.github.io/CenterTaskbarX/" />
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/logo.png" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CenterTaskBarX — Windows 11 Centered &amp; Blurred Taskbar for Windows 10" />
+  <meta property="og:description" content="Lightweight standalone Rust alternative to TaskbarX. Center taskbar icons on Windows 10 &amp; 11 with Sticky Start, Clear/Blur/Acrylic backdrops, multi-monitor support, and a native frosted-glass Settings UI." />
+  <meta property="og:url" content="https://adrishbanerjeedev2005.github.io/CenterTaskbarX/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/screenshots/dark.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CenterTaskBarX — Windows 11 Centered Taskbar on Windows 10" />
+  <meta name="twitter:description" content="Fast standalone native Rust alternative to TaskbarX with Clear/Blur/Acrylic styles and multi-monitor hot-plug support." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/screenshots/dark.png" />
+
+  <!-- Google Search Console verification tag: paste your meta tag below when verifying in Search Console -->
+  <!-- <meta name="google-site-verification" content="YOUR_CODE_HERE" /> -->
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "CenterTaskBarX",
+    "alternateName": ["CenterTaskbar", "CenterTaskBarX Rust"],
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://adrishbanerjeedev2005.github.io/CenterTaskbarX/",
+    "downloadUrl": "https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest",
+    "codeRepository": "https://github.com/adrishbanerjeedev2005/CenterTaskbarX",
+    "programmingLanguage": "Rust",
+    "description": "Lightweight standalone native Rust utility to center taskbar icons and apply Windows 11-style transparent, blur, and acrylic backdrops on Windows 10 and Windows 11 across multiple monitors.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I get a centered Windows 11-style taskbar on Windows 10?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run CenterTaskBarX.exe on Windows 10 to smoothly center pinned and running taskbar icons across every monitor, optionally dock the Start button next to your centered icons (Sticky Start), and enable Clear, Blur, or Acrylic taskbar backdrops."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is CenterTaskBarX a TaskbarX alternative without .NET?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. CenterTaskBarX is written in native Rust as a single standalone executable with no .NET dependency, TaskbarX-compatible CLI flags, and clean config storage in %APPDATA%\\CenterTaskBarX\\config.toml."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0c0d11;
+      --surface: #16171d;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.14), transparent 55%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 56px 24px 72px; }
+    header { text-align: center; margin-bottom: 48px; }
+    header img { width: 88px; height: 88px; border-radius: 20px; margin-bottom: 16px; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 12px; letter-spacing: -0.02em; }
+    .lead { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 1.08rem; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 10px;
+      text-decoration: none; font-weight: 600; font-size: 0.95rem;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+    .shots {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px; margin: 44px 0;
+    }
+    .shots img {
+      width: 100%; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px; margin-top: 24px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.04rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    h2 { margin-top: 48px; font-size: 1.5rem; letter-spacing: -0.01em; }
+    footer {
+      margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.9rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    footer a { color: var(--text); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <img src="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/logo.png" alt="CenterTaskBarX App Icon" />
+      <h1>CenterTaskBarX</h1>
+      <p class="lead">
+        Bring a <strong>centered, blurred, Windows 11-style taskbar to Windows 10 &amp; 11</strong>.
+        A lightweight, standalone native <strong>Rust alternative to TaskbarX</strong> with Clear, Blur &amp; Acrylic backdrops, multi-monitor auto-detection, and a hardware-accelerated Dark &amp; Light frosted-glass Settings UI.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest">Download Latest Release</a>
+        <a class="btn btn-secondary" href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX">View Source on GitHub</a>
+      </div>
+    </header>
+
+    <section class="shots" aria-label="Application Screenshots">
+      <img src="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/screenshots/dark.png" alt="CenterTaskBarX Dark Mode frosted glass Settings UI" />
+      <img src="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/screenshots/light.png" alt="CenterTaskBarX Light Mode frosted glass Settings UI" />
+      <img src="https://raw.githubusercontent.com/adrishbanerjeedev2005/CenterTaskbarX/main/assets/screenshots/motion.png" alt="CenterTaskBarX Easing Curve and Motion Settings" />
+    </section>
+
+    <h2>Why CenterTaskBarX?</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Centered Icons + Sticky Start</h3>
+        <p>Smoothly centers pinned and running apps on Windows 10 &amp; 11, with optional Sticky Start Button and Center Between Start &amp; Tray modes.</p>
+      </article>
+      <article class="card">
+        <h3>Clear, Blur &amp; Acrylic Taskbar</h3>
+        <p>Apply transparent, Gaussian blur, or tinted acrylic taskbar styles via Win32 SetWindowCompositionAttribute with maximize auto-reset.</p>
+      </article>
+      <article class="card">
+        <h3>True Multi-Monitor Hot-Plug</h3>
+        <p>Automatically detects secondary displays, DPI changes, and monitor plug/unplug events across every taskbar.</p>
+      </article>
+      <article class="card">
+        <h3>Standalone Native Rust Binary</h3>
+        <p>Zero .NET dependency and zero config clutter beside the .exe. Settings persist cleanly in <code>%APPDATA%\CenterTaskBarX\config.toml</code>.</p>
+      </article>
+      <article class="card">
+        <h3>37 Easing Curves + Battery Saver</h3>
+        <p>Event-driven <code>SetWinEventHook</code> architecture idles cleanly when still and adapts automatically on battery power.</p>
+      </article>
+      <article class="card">
+        <h3>TaskbarX CLI Compatible</h3>
+        <p>Drop-in support for classic TaskbarX flags including <code>-tbs=</code>, <code>-color=</code>, <code>-as=</code>, <code>-cib=</code>, <code>-stsb=</code>, <code>-silent</code>, and <code>-stop</code>.</p>
+      </article>
+    </div>
+
+    <footer>
+      <span>MIT Open Source &bull; Built in Rust for Windows 10 &amp; 11</span>
+      <span>
+        <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX">GitHub</a> &middot;
+        <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases">Releases</a> &middot;
+        <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/issues">Issues</a>
+      </span>
+    </footer>
+  </main>
+</body>
+</html>

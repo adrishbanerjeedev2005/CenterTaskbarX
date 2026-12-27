@@ -13,7 +13,7 @@ Center taskbar icons & get a Windows 11 blurred/acrylic taskbar on Windows 10 & 
 ```
 
 Also set **Website** in the About panel to:
-`https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest`
+`https://adrishbanerjeedev2005.github.io/CenterTaskbarX/` (your Google-indexable GitHub Pages landing page, which links straight to Releases and GitHub)
 
 ---
 
