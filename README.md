@@ -9,7 +9,7 @@
   <p>
     <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/actions/workflows/ci.yml"><img src="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/actions/workflows/ci.yml/badge.svg" alt="CI Build Status" /></a>
     <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest"><img src="https://img.shields.io/badge/Release-v1.0.0-16a34a?style=flat-square" alt="Latest Release v1.0.0" /></a>
-    <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20x64-2563eb?style=flat-square" alt="Download Windows x64" /></a>
+    <a href="https://github.com/adrishbanerjeedev2005/CenterTaskbarX/releases/latest"><img src="assets/badges/download.svg" alt="Download Windows x64" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square&logo=windows" alt="Windows 10 and Windows 11" />
     <img src="https://img.shields.io/badge/Built%20with-Rust-orange.svg?style=flat-square&logo=rust" alt="Built with Rust" />
